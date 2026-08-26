@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Recommendation History')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar}"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div>
+            <h5 class="mb-0 fw-bold">Recommendation History</h5>
+            <small class="text-muted">All your past hospital searches</small>
+        </div>
+        <a th:href="@{/patient/form}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>New Search
+        </a>
+    </div>
+
+    <!-- Filter / Search -->
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-2">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <input type="text" id="searchInput" class="form-control form-control-sm"
+                           placeholder="Search hospital or treatment…">
+                </div>
+                <div class="col-md-3">
+                    <select id="rankFilter" class="form-select form-select-sm">
+                        <option value="">All ranks</option>
+                        <option value="1">Rank #1 only</option>
+                        <option value="2">Rank #2 only</option>
+                        <option value="3">Top 3</option>
+                    </select>
+                </div>
+                <div class="col-auto ms-auto">
+                    <span class="badge bg-secondary" id="rowCount">
+                        <span th:text="${#lists.size(history)}">0</span> records
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="historyTable">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="width:40px">#</th>
+                        <th>Hospital</th>
+                        <th>Treatment</th>
+                        <th>City</th>
+                        <th>Cost</th>
+                        <th>Success</th>
+                        <th>Overall Score</th>
+                        <th>Rank</th>
+                        <th>Date</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h, idx : ${history}"
+                        th:data-hospital="${h.hospital.name}"
+                        th:data-treatment="${h.treatmentName}"
+                        th:data-rank="${h.rank}">
+                        <td class="ps-3 text-muted small" th:text="${idx.count}">1</td>
+                        <td class="fw-semibold" th:text="${h.hospital.name}">Apollo</td>
+                        <td class="text-muted" th:text="${h.treatmentName}">Cardiac Surgery</td>
+                        <td class="text-muted" th:text="${h.hospital.city}">Mumbai</td>
+                        <td class="fw-semibold text-success">
+                            ₹<span th:text="${#numbers.formatDecimal(h.estimatedCost, 0, 'COMMA', 0, 'POINT')}">80,000</span>
+                        </td>
+                        <td th:text="${h.successScore + '%'}">88.0%</td>
+                        <td>
+                            <!-- Score pill with color coding -->
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" style="height:6px;min-width:60px;">
+                                    <div class="progress-bar"
+                                         th:classappend="${h.overallScore >= 80} ? 'bg-success' : (${h.overallScore >= 60} ? 'bg-warning' : 'bg-danger')"
+                                         th:style="'width:' + ${h.overallScore} + '%'"
+                                         role="progressbar"></div>
+                                </div>
+                                <span class="small fw-semibold" th:text="${h.overallScore}">85.0</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${h.rank == 1} ? 'bg-warning text-dark' : (${h.rank == 2} ? 'bg-secondary' : 'bg-light text-dark border')"
+                                  th:text="'#' + ${h.rank}">#1</span>
+                        </td>
+                        <td class="text-muted small"
+                            th:text="${#temporals.format(h.createdAt, 'dd MMM yyyy, HH:mm')}">12 Jun 2025</td>
+                        <td>
+                            <a th:if="${h.patientDetails != null}"
+                               th:href="@{/recommendation/session/{id}(id=${h.patientDetails.id})}"
+                               class="btn btn-outline-primary btn-sm py-0">View</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(history)}">
+                        <td colspan="10" class="text-center text-muted py-5">
+                            <i class="bi bi-clock-history fs-2 d-block mb-2 opacity-25"></i>
+                            No recommendation history yet.
+                            <a th:href="@{/patient/form}" class="d-block mt-2">Start your first search →</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+// Client-side filter
+const searchInput = document.getElementById('searchInput');
+const rankFilter  = document.getElementById('rankFilter');
+const rows        = document.querySelectorAll('#historyTable tbody tr[data-hospital]');
+const rowCount    = document.getElementById('rowCount');
+
+function applyFilters() {
+    const term = searchInput.value.toLowerCase();
+    const rank = rankFilter.value;
+    let visible = 0;
+
+    rows.forEach(row => {
+        const hospital  = (row.dataset.hospital || '').toLowerCase();
+        const treatment = (row.dataset.treatment || '').toLowerCase();
+        const rowRank   = row.dataset.rank;
+
+        const matchText = !term || hospital.includes(term) || treatment.includes(term);
+        const matchRank = !rank || (rank === '3' ? rowRank <= 3 : rowRank === rank);
+
+        if (matchText && matchRank) {
+            row.style.display = '';
+            visible++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    rowCount.textContent = visible + ' records';
+}
+
+searchInput.addEventListener('input', applyFilters);
+rankFilter.addEventListener('change', applyFilters);
+</script>
+</body>
+</html>

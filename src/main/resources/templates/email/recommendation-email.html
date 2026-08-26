@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- email/recommendation-email.html
+     Thymeleaf email template — sent after recommendation is generated -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 0; }
+        .wrapper { max-width: 600px; margin: 24px auto; background: #fff;
+                   border-radius: 12px; overflow: hidden;
+                   box-shadow: 0 2px 16px rgba(0,0,0,.08); }
+        .header { background: linear-gradient(135deg, #0d6efd, #6f42c1);
+                  color: #fff; padding: 28px 32px; text-align: center; }
+        .header h1 { margin: 0; font-size: 1.6rem; }
+        .header p  { margin: 6px 0 0; opacity: .85; font-size: .9rem; }
+        .body      { padding: 28px 32px; }
+        .hospital-row { border-left: 4px solid #0d6efd; padding: 12px 16px;
+                        margin-bottom: 12px; border-radius: 0 8px 8px 0;
+                        background: #f8f9ff; }
+        .hospital-row.rank-1 { border-left-color: #FFD700; background: #fffdf0; }
+        .hospital-row.rank-2 { border-left-color: #C0C0C0; }
+        .hospital-row.rank-3 { border-left-color: #CD7F32; }
+        .rank-num  { font-size: 1.1rem; font-weight: 700; }
+        .label     { font-size: .75rem; color: #888; text-transform: uppercase; letter-spacing: .06em; }
+        .value     { font-size: .9rem; font-weight: 600; }
+        .score-box { display: inline-block; padding: 2px 10px; border-radius: 12px;
+                     background: #0d6efd; color: #fff; font-size: .8rem; font-weight: 700; }
+        .footer    { text-align: center; padding: 16px 32px 24px;
+                     font-size: .78rem; color: #aaa; border-top: 1px solid #eee; }
+        .cta       { display: inline-block; margin: 16px auto; padding: 10px 28px;
+                     background: #0d6efd; color: #fff; border-radius: 8px;
+                     text-decoration: none; font-weight: 600; font-size: .95rem; }
+    </style>
+</head>
+<body>
+<div class="wrapper">
+    <div class="header">
+        <h1>🏥 Hospital Optimizer</h1>
+        <p>Your personalised hospital recommendations are ready</p>
+    </div>
+
+    <div class="body">
+        <p>Hi <strong th:text="${username}">User</strong>,</p>
+        <p>Based on your search for
+            <strong th:text="${query.treatmentType}">treatment</strong>
+            in <strong th:text="${query.city}">city</strong>,
+            here are your top recommended hospitals:
+        </p>
+
+        <!-- Top 5 hospital rows -->
+        <div th:each="h : ${topHosp}"
+             class="hospital-row"
+             th:classappend="${h.rank == 1} ? 'rank-1' : (${h.rank == 2} ? 'rank-2' : (${h.rank == 3} ? 'rank-3' : ''))">
+            <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td width="32">
+                        <div class="rank-num"
+                             th:text="'#' + ${h.rank}">#1</div>
+                    </td>
+                    <td>
+                        <div class="value" th:text="${h.hospitalName}">Apollo</div>
+                        <div class="label" th:text="${h.city + ' · ★ ' + h.qualityRating}">Mumbai · ★ 4.8</div>
+                    </td>
+                    <td align="right">
+                        <div class="score-box" th:text="${h.overallScore + ' / 100'}">87.5</div>
+                        <div class="label" style="margin-top:4px;">
+                            ₹<span th:text="${#numbers.formatDecimal(h.treatmentCost, 0, 'COMMA', 0, 'POINT')}">80,000</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${h.insuranceCoveragePercent > 0}">
+                    <td></td>
+                    <td colspan="2">
+                        <div class="label" style="margin-top:4px; color:#198754;">
+                            ✓ Insurance covers <span th:text="${h.insuranceCoveragePercent + '%'}">70%</span>
+                            · Out-of-pocket: ₹<span th:text="${#numbers.formatDecimal(h.estimatedOutOfPocket, 0, 'COMMA', 0, 'POINT')}">24,000</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Summary stats -->
+        <table width="100%" cellpadding="8" cellspacing="0"
+               style="margin-top:20px; background:#f8f9fa; border-radius:8px;">
+            <tr>
+                <td align="center">
+                    <div class="label">Lowest Cost</div>
+                    <div class="value" style="color:#198754;">
+                        ₹<span th:text="${#numbers.formatDecimal(response.minCost, 0, 'COMMA', 0, 'POINT')}">50,000</span>
+                    </div>
+                </td>
+                <td align="center" style="border-left:1px solid #dee2e6;">
+                    <div class="label">Avg Success Rate</div>
+                    <div class="value" th:text="${response.avgSuccessRate + '%'}">88%</div>
+                </td>
+                <td align="center" style="border-left:1px solid #dee2e6;">
+                    <div class="label">Best Value Pick</div>
+                    <div class="value" th:text="${response.bestValueHospital}">Apollo</div>
+                </td>
+            </tr>
+        </table>
+
+        <p style="margin-top:20px; font-size:.85rem; color:#555;">
+            Generated on <span th:text="${timestamp}">date</span>.
+            Log in to view full details, compare hospitals, and save this search.
+        </p>
+
+        <div style="text-align:center; margin-top:12px;">
+            <a href="http://localhost:8080/recommendation/history" class="cta">
+                View Full Recommendations →
+            </a>
+        </div>
+    </div>
+
+    <div class="footer">
+        You're receiving this because you used Hospital Optimizer.<br/>
+        © 2025 Hospital Treatment Cost Optimizer. All rights reserved.
+    </div>
+</div>
+</body>
+</html>

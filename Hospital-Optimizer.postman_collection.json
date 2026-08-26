@@ -1,0 +1,347 @@
+{
+  "info": {
+    "name": "Hospital Treatment Cost Optimizer API",
+    "description": "Complete Postman collection for all REST endpoints.\n\n**Setup:**\n1. Set `baseUrl` variable to `http://localhost:8080`\n2. Run 'Login' request first — session cookie is captured automatically.\n3. All other requests use the session cookie.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",  "value": "http://localhost:8080" },
+    { "key": "username", "value": "demouser" },
+    { "key": "password", "value": "Password@123" }
+  ],
+  "item": [
+
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Form)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "{{username}}" },
+                { "key": "password", "value": "{{password}}" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Login redirected (302)', () => pm.response.to.have.status(302));",
+                "// Session cookie is captured automatically by Postman"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth","logout"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Hospitals",
+      "item": [
+        {
+          "name": "Get All Active Hospitals",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/hospitals", "host": ["{{baseUrl}}"], "path": ["api","v1","hospitals"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+              "if(pm.response.json().length > 0) { pm.collectionVariables.set('hospitalId', pm.response.json()[0].id); }"
+            ]}
+          }]
+        },
+        {
+          "name": "Get Hospitals by City",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/hospitals?city=Mumbai",
+              "host": ["{{baseUrl}}"], "path": ["api","v1","hospitals"],
+              "query": [{ "key": "city", "value": "Mumbai" }]
+            }
+          }
+        },
+        {
+          "name": "Get Hospital by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/hospitals/1", "host": ["{{baseUrl}}"], "path": ["api","v1","hospitals","1"] }
+          }
+        },
+        {
+          "name": "Get Hospital Treatments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/hospitals/1/treatments", "host": ["{{baseUrl}}"], "path": ["api","v1","hospitals","1","treatments"] }
+          }
+        },
+        {
+          "name": "Get Hospital Insurance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/hospitals/1/insurance", "host": ["{{baseUrl}}"], "path": ["api","v1","hospitals","1","insurance"] }
+          }
+        },
+        {
+          "name": "Compare Hospitals",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/compare?ids=1,2,3",
+              "host": ["{{baseUrl}}"], "path": ["api","v1","compare"],
+              "query": [{ "key": "ids", "value": "1,2,3" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Recommendation Engine",
+      "item": [
+        {
+          "name": "Get Recommendation (JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/recommend", "host": ["{{baseUrl}}"], "path": ["api","v1","recommend"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ravi Kumar\",\n  \"age\": 48,\n  \"city\": \"Mumbai\",\n  \"treatmentType\": \"Cardiac Bypass Surgery\",\n  \"insuranceProvider\": \"Star Health\",\n  \"budget\": 350000\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Has topHospitals', () => pm.expect(body.topHospitals).to.be.an('array'));",
+              "pm.test('Max 5 results', () => pm.expect(body.topHospitals.length).to.be.at.most(5));",
+              "pm.test('Ranked 1-5', () => { body.topHospitals.forEach((h,i) => pm.expect(h.rank).to.equal(i+1)); });",
+              "pm.test('Scores in range', () => { body.topHospitals.forEach(h => { pm.expect(h.overallScore).to.be.within(0,100); }); });",
+              "pm.test('Sorted descending', () => { for(let i=1;i<body.topHospitals.length;i++) pm.expect(body.topHospitals[i-1].overallScore).to.be.at.least(body.topHospitals[i].overallScore); });"
+            ]}
+          }]
+        },
+        {
+          "name": "Recommend — No Insurance",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/recommend", "host": ["{{baseUrl}}"], "path": ["api","v1","recommend"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Priya Sharma\",\n  \"age\": 35,\n  \"city\": \"Delhi\",\n  \"treatmentType\": \"Knee Replacement\",\n  \"insuranceProvider\": null,\n  \"budget\": 200000\n}"
+            }
+          }
+        },
+        {
+          "name": "Recommend — City Fallback Test",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/recommend", "host": ["{{baseUrl}}"], "path": ["api","v1","recommend"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test Patient\",\n  \"age\": 50,\n  \"city\": \"Jaipur\",\n  \"treatmentType\": \"Cataract Surgery\",\n  \"budget\": 100000\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200 even for unknown city', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Returns hospitals (national fallback)', () => pm.expect(body.topHospitals).to.be.an('array'));"
+            ]}
+          }]
+        },
+        {
+          "name": "Recommend — Validation Error (missing city)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/recommend", "host": ["{{baseUrl}}"], "path": ["api","v1","recommend"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test\",\n  \"age\": 30,\n  \"treatmentType\": \"Surgery\",\n  \"budget\": 100000\n}"
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Returns 400 for missing city', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('Has fieldErrors', () => pm.expect(body.fieldErrors).to.have.property('city'));"
+            ]}
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "History & Analytics",
+      "item": [
+        {
+          "name": "Get My History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/history", "host": ["{{baseUrl}}"], "path": ["api","v1","history"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]}
+          }]
+        },
+        {
+          "name": "Get Cities",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/cities", "host": ["{{baseUrl}}"], "path": ["api","v1","cities"] }
+          }
+        },
+        {
+          "name": "Get Treatments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/treatments", "host": ["{{baseUrl}}"], "path": ["api","v1","treatments"] }
+          }
+        },
+        {
+          "name": "Get Insurance Providers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/insurance-providers", "host": ["{{baseUrl}}"], "path": ["api","v1","insurance-providers"] }
+          }
+        },
+        {
+          "name": "Cost Analysis",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cost-analysis?treatment=Cardiac Bypass Surgery&city=Mumbai",
+              "host": ["{{baseUrl}}"], "path": ["api","v1","cost-analysis"],
+              "query": [
+                { "key": "treatment", "value": "Cardiac Bypass Surgery" },
+                { "key": "city",      "value": "Mumbai" }
+              ]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('Has hospital and cost data', () => { data.forEach(d => { pm.expect(d).to.have.property('hospitalName'); pm.expect(d).to.have.property('cost'); }); });",
+              "pm.test('Sorted by cost ASC', () => { for(let i=1;i<data.length;i++) pm.expect(data[i-1].cost).to.be.at.most(data[i].cost); });"
+            ]}
+          }]
+        },
+        {
+          "name": "Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/dashboard/stats", "host": ["{{baseUrl}}"], "path": ["api","v1","dashboard","stats"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Export",
+      "item": [
+        {
+          "name": "Download Excel Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/export/excel", "host": ["{{baseUrl}}"], "path": ["api","v1","export","excel"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type is Excel', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet'));",
+              "pm.test('Has Content-Disposition', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.include('attachment'));"
+            ]}
+          }]
+        },
+        {
+          "name": "Download CSV Report",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/export/csv", "host": ["{{baseUrl}}"], "path": ["api","v1","export","csv"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Content-Type is CSV', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"
+            ]}
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "Actuator (Health)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/actuator/health", "host": ["{{baseUrl}}"], "path": ["actuator","health"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status UP', () => pm.expect(pm.response.json().status).to.equal('UP'));"
+            ]}
+          }]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} + ' | Hospital Optimizer'">Hospital Optimizer</title>
+    <meta name="_csrf"        th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css}"/>
+    <style>
+        :root{--sidebar-w:240px}
+        body{background:#f5f7fa}
+        .sidebar{width:var(--sidebar-w);min-height:100vh;background:#0f172a;position:fixed;top:0;left:0;z-index:200;display:flex;flex-direction:column}
+        .sidebar .brand{color:#fff;font-weight:700;font-size:1rem;padding:1.1rem 1rem;border-bottom:1px solid rgba(255,255,255,.08)}
+        .sidebar .nav-link{color:rgba(255,255,255,.65);padding:.55rem 1rem;border-radius:8px;margin:1px 8px;font-size:.87rem;transition:all .15s}
+        .sidebar .nav-link:hover,.sidebar .nav-link.active{background:rgba(255,255,255,.1);color:#fff}
+        .sidebar .nav-link.active{border-left:3px solid #4dabf7;padding-left:calc(1rem - 3px)}
+        .sidebar .section-label{color:rgba(255,255,255,.3);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;padding:.5rem 1rem .2rem}
+        .sidebar .bottom{margin-top:auto;padding:.75rem;border-top:1px solid rgba(255,255,255,.08)}
+        .main-content{margin-left:var(--sidebar-w);padding:1.25rem;min-height:100vh}
+        .top-bar{background:#fff;border-bottom:1px solid #e9ecef;padding:.6rem 1.25rem;margin:-1.25rem -1.25rem 1.25rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+        @media(max-width:768px){:root{--sidebar-w:0px}.sidebar{display:none}.main-content{margin-left:0}}
+    </style>
+</head>
+
+<nav th:fragment="sidebar" class="sidebar">
+    <div class="brand"><i class="bi bi-hospital me-2"></i>Hospital Optimizer</div>
+    <ul class="nav flex-column mt-2 px-0 flex-grow-1">
+        <li class="nav-item">
+            <a class="nav-link active" th:href="@{/dashboard}">
+                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/patient/form}">
+                <i class="bi bi-clipboard2-pulse me-2"></i>New Search
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/recommendation/history}">
+                <i class="bi bi-clock-history me-2"></i>History
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/hospital/compare}">
+                <i class="bi bi-bar-chart-steps me-2"></i>Compare Hospitals
+            </a>
+        </li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/recommendation/cost-analysis}"><i class="bi bi-currency-rupee me-2"></i>Cost Analysis</a></li>
+        <li><div class="section-label mt-2">Account</div></li>
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/profile}">
+                <i class="bi bi-person-circle me-2"></i>My Profile
+            </a>
+        </li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/api/v1/export/excel}"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Export Excel</a></li>
+        <li class="nav-item"><a class="nav-link" th:href="@{/api/v1/export/csv}"><i class="bi bi-filetype-csv me-2 text-info"></i>Export CSV</a></li>
+        <li sec:authorize="hasRole('ADMIN')"><div class="section-label mt-2">Admin</div></li>
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+            <a class="nav-link" th:href="@{/admin}">
+                <i class="bi bi-gear me-2"></i>Admin Panel
+            </a>
+        </li>
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/hospitals}"><i class="bi bi-hospital me-2"></i>Hospitals</a></li>
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/audit}"><i class="bi bi-journal-text me-2"></i>Audit Logs</a></li>
+    </ul>
+    <div class="bottom">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold" style="width:30px;height:30px;font-size:.8rem;flex-shrink:0;" th:text="${#strings.substring(#authentication.name,0,1).toUpperCase()}">U</div>
+            <div style="overflow:hidden"><div class="text-white small fw-semibold text-truncate" sec:authentication="name">user</div><div class="text-white-50" style="font-size:.7rem" sec:authorize="hasRole('ADMIN')">Administrator</div></div>
+        </div>
+        <a th:href="@{/auth/logout}" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+    </div>
+</nav>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+</html>

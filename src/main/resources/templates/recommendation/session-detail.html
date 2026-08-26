@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Session Detail')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: sidebar}"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div>
+            <h5 class="mb-0 fw-bold">Session Detail</h5>
+            <small class="text-muted">
+                Treatment: <strong th:text="${treatmentName}">Cardiac Surgery</strong>
+            </small>
+        </div>
+        <a th:href="@{/recommendation/history}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to History
+        </a>
+    </div>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100" style="border-left:4px solid #FFD700 !important;">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">🥇 Top Ranked Hospital</div>
+                    <div class="fw-bold fs-5" th:text="${bestHospital?.hospital?.name}">Apollo</div>
+                    <div class="text-muted small" th:text="${bestHospital?.hospital?.city}">Mumbai</div>
+                    <div class="fw-bold text-success mt-1"
+                         th:text="'Score: ' + ${bestHospital?.overallScore}">Score: 88.5</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">Average Score (Top 5)</div>
+                    <div class="fw-bold fs-1 text-primary" th:text="${avgScore}">82.3</div>
+                    <div class="text-muted small">out of 100</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">Lowest Cost Option</div>
+                    <div class="fw-bold fs-3 text-success">
+                        ₹<span th:text="${#numbers.formatDecimal(minCost, 0, 'COMMA', 0, 'POINT')}">60,000</span>
+                    </div>
+                    <div class="text-muted small">in this session</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Score breakdown chart -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 fw-semibold pt-3">
+            <i class="bi bi-bar-chart text-primary me-2"></i>Score Breakdown — All Components
+        </div>
+        <div class="card-body">
+            <div style="position:relative;height:280px;">
+                <canvas id="breakdownChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ranked results table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 fw-semibold pt-3">
+            <i class="bi bi-list-ol text-secondary me-2"></i>Full Ranked Results
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Rank</th>
+                        <th>Hospital</th>
+                        <th>Cost</th>
+                        <th>Overall</th>
+                        <th>Success</th>
+                        <th>Cost Score</th>
+                        <th>Quality</th>
+                        <th>Insurance</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${sessionHistory}">
+                        <td class="ps-3">
+                            <span class="badge"
+                                  th:classappend="${h.rank==1}?'bg-warning text-dark':(${h.rank==2}?'bg-secondary':'bg-light text-dark border')"
+                                  th:text="'#'+${h.rank}">#1</span>
+                        </td>
+                        <td>
+                            <div class="fw-semibold" th:text="${h.hospital.name}">Apollo</div>
+                            <div class="text-muted small" th:text="${h.hospital.city}">Mumbai</div>
+                        </td>
+                        <td class="text-success fw-semibold">
+                            ₹<span th:text="${#numbers.formatDecimal(h.estimatedCost,0,'COMMA',0,'POINT')}">80,000</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold"
+                                  th:classappend="${h.overallScore>=80}?'text-success':(${h.overallScore>=60}?'text-warning':'text-danger')"
+                                  th:text="${h.overallScore}">88.5</span>
+                        </td>
+                        <td th:text="${h.successScore+'%'}">90%</td>
+                        <td th:text="${h.costScore}">75</td>
+                        <td th:text="${h.qualityScore}">88</td>
+                        <td th:text="${h.insuranceScore}">100</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const session = /*[[${sessionHistory}]]*/ [];
+if (session && session.length > 0) {
+    const ctx = document.getElementById('breakdownChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: session.map(h => h.hospital?.name || ''),
+            datasets: [
+                { label: 'Success (40%)', data: session.map(h => h.successScore),
+                  backgroundColor: 'rgba(25,135,84,0.8)', borderRadius: 4 },
+                { label: 'Cost (30%)', data: session.map(h => h.costScore),
+                  backgroundColor: 'rgba(255,193,7,0.8)', borderRadius: 4 },
+                { label: 'Quality (20%)', data: session.map(h => h.qualityScore),
+                  backgroundColor: 'rgba(13,110,253,0.8)', borderRadius: 4 },
+                { label: 'Insurance (10%)', data: session.map(h => h.insuranceScore),
+                  backgroundColor: 'rgba(108,117,125,0.8)', borderRadius: 4 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' } },
+            scales: {
+                x: { grid: { display: false } },
+                y: { beginAtZero: true, max: 100,
+                     title: { display: true, text: 'Score (0-100)' },
+                     grid: { color: 'rgba(0,0,0,.05)' } }
+            }
+        }
+    });
+}
+/*]]>*/
+</script>
+</body>
+</html>

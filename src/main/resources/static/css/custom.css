@@ -1,0 +1,122 @@
+/* ============================================================
+   custom.css — Hospital Optimizer UI enhancements
+   ============================================================ */
+
+/* ── Typography ─────────────────────────────────────────────── */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.9rem;
+}
+
+/* ── Sidebar animations ──────────────────────────────────────── */
+.sidebar .nav-link {
+    transition: background 0.15s ease, color 0.15s ease, padding-left 0.15s ease;
+}
+.sidebar .nav-link.active {
+    padding-left: 1.25rem;
+    border-left: 3px solid #4dabf7;
+}
+
+/* ── Cards ───────────────────────────────────────────────────── */
+.card {
+    border-radius: 12px;
+}
+.card:hover .hover-lift {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,.1);
+}
+
+/* ── Hospital rank badges ────────────────────────────────────── */
+.rank-badge-gold   { background: #FFD700; color: #333; font-weight: 700; }
+.rank-badge-silver { background: #C0C0C0; color: #333; font-weight: 700; }
+.rank-badge-bronze { background: #CD7F32; color: #fff; font-weight: 700; }
+
+/* ── Score progress bars ─────────────────────────────────────── */
+.score-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: #e9ecef;
+    overflow: hidden;
+}
+.score-bar .fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+}
+
+/* ── Status badges ───────────────────────────────────────────── */
+.badge-within-budget { background: #d1e7dd; color: #0f5132; }
+.badge-over-budget   { background: #f8d7da; color: #842029; }
+
+/* ── Table styles ────────────────────────────────────────────── */
+.table th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6c757d;
+    border-top: none;
+}
+.table td {
+    vertical-align: middle;
+}
+
+/* ── Form controls ───────────────────────────────────────────── */
+.form-control:focus,
+.form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+/* ── Top bar ─────────────────────────────────────────────────── */
+.top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(8px);
+    background: rgba(255,255,255,0.95) !important;
+}
+
+/* ── Hospital cards (recommendation results) ─────────────────── */
+.hospital-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border-left: 4px solid #dee2e6;
+}
+.hospital-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+}
+.hospital-card.rank-1 { border-left-color: #FFD700; }
+.hospital-card.rank-2 { border-left-color: #C0C0C0; }
+.hospital-card.rank-3 { border-left-color: #CD7F32; }
+
+/* ── Alert slim ──────────────────────────────────────────────── */
+.alert-sm { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+
+/* ── Responsive mobile tweaks ────────────────────────────────── */
+@media (max-width: 768px) {
+    :root { --sidebar-width: 0px; }
+    .sidebar { display: none; }
+    .main-content { margin-left: 0; padding: 1rem; }
+}
+
+/* ── Animations ──────────────────────────────────────────────── */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in-up {
+    animation: fadeInUp 0.3s ease both;
+}
+.fade-in-up:nth-child(1) { animation-delay: 0.05s; }
+.fade-in-up:nth-child(2) { animation-delay: 0.10s; }
+.fade-in-up:nth-child(3) { animation-delay: 0.15s; }
+.fade-in-up:nth-child(4) { animation-delay: 0.20s; }
+.fade-in-up:nth-child(5) { animation-delay: 0.25s; }
+
+/* ── Print styles ────────────────────────────────────────────── */
+@media print {
+    .sidebar, .top-bar, .btn, nav { display: none !important; }
+    .main-content { margin-left: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+}

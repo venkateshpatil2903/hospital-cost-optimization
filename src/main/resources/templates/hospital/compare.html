@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Compare Hospitals')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar}"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div>
+            <h5 class="mb-0 fw-bold">Compare Hospitals</h5>
+            <small class="text-muted">Side-by-side analysis of up to 4 hospitals</small>
+        </div>
+    </div>
+
+    <!-- Hospital Selector -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form th:action="@{/hospital/compare}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3" th:each="i : ${#numbers.sequence(1, 4)}">
+                    <label class="form-label fw-semibold small">Hospital <span th:text="${i}">1</span></label>
+                    <select class="form-select" th:name="'id' + ${i}">
+                        <option value="">-- Select hospital --</option>
+                        <option th:each="h : ${allHospitals}"
+                                th:value="${h.id}"
+                                th:text="${h.name + ' (' + h.city + ')'}"
+                                th:selected="${selectedIds != null and #lists.contains(selectedIds, h.id)}">
+                            Apollo Mumbai
+                        </option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-bar-chart-steps me-1"></i>Compare
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Comparison Table (rendered when hospitals are selected) -->
+    <div th:if="${comparedHospitals != null and !comparedHospitals.isEmpty()}">
+
+        <!-- Header cards -->
+        <div class="row g-3 mb-3" th:each="h : ${comparedHospitals}">
+            <div class="col">
+                <div class="card border-0 shadow-sm text-center py-3">
+                    <div class="fs-4 mb-1">🏥</div>
+                    <div class="fw-bold" th:text="${h.name}">Apollo</div>
+                    <div class="text-muted small" th:text="${h.city}">Mumbai</div>
+                    <div class="mt-2">
+                        <span th:each="star : ${#numbers.sequence(1, 5)}">
+                            <i class="bi"
+                               th:classappend="${star <= h.qualityRating} ? 'bi-star-fill text-warning' : 'bi-star text-muted'"></i>
+                        </span>
+                        <span class="small text-muted ms-1" th:text="${h.qualityRating + '/5'}">4.5/5</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison radar chart -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0 fw-semibold pt-3">
+                <i class="bi bi-diagram-3 text-primary me-2"></i>Multi-Dimension Comparison
+            </div>
+            <div class="card-body">
+                <div style="position:relative;height:350px;max-width:500px;margin:auto;">
+                    <canvas id="radarChart" role="img" aria-label="Radar chart comparing hospitals across multiple dimensions"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed attribute table -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 fw-semibold pt-3">
+                <i class="bi bi-table text-secondary me-2"></i>Detailed Comparison
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th class="ps-3" style="min-width:160px;">Attribute</th>
+                            <th class="text-center" th:each="h : ${comparedHospitals}" th:text="${h.name}">Apollo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">City</td>
+                            <td class="text-center" th:each="h : ${comparedHospitals}" th:text="${h.city}">Mumbai</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">Quality Rating</td>
+                            <td class="text-center fw-bold" th:each="h : ${comparedHospitals}">
+                                <span th:text="${h.qualityRating + ' / 5.0'}">4.5/5.0</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">Bed Count</td>
+                            <td class="text-center" th:each="h : ${comparedHospitals}"
+                                th:text="${h.bedCount != null} ? ${h.bedCount} : 'N/A'">450</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">Established</td>
+                            <td class="text-center" th:each="h : ${comparedHospitals}"
+                                th:text="${h.establishedYear != null} ? ${h.establishedYear} : 'N/A'">1988</td>
+                        </tr>
+                        <!-- Insurance providers -->
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">Insurance Partners</td>
+                            <td class="text-center" th:each="h : ${comparedHospitals}">
+                                <span th:each="ip : ${h.insuranceProviders}"
+                                      class="badge bg-light text-dark border me-1 mb-1"
+                                      th:text="${ip.providerName}">Star Health</span>
+                            </td>
+                        </tr>
+                        <!-- Available treatments -->
+                        <tr>
+                            <td class="ps-3 fw-semibold text-muted">Treatments Offered</td>
+                            <td class="text-center" th:each="h : ${comparedHospitals}">
+                                <span th:each="ht : ${h.hospitalTreatments}"
+                                      class="badge bg-primary bg-opacity-10 text-primary me-1 mb-1"
+                                      th:text="${ht.treatment.name}">Cardiac Surgery</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty state -->
+    <div th:unless="${comparedHospitals != null and !comparedHospitals.isEmpty()}"
+         class="text-center py-5 text-muted">
+        <i class="bi bi-bar-chart-steps fs-1 d-block mb-3 opacity-25"></i>
+        <p>Select 2–4 hospitals above and click Compare.</p>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const hospitals = /*[[${comparedHospitals}]]*/ [];
+if (hospitals && hospitals.length > 0) {
+    const colors = [
+        'rgba(13,110,253,0.7)',
+        'rgba(25,135,84,0.7)',
+        'rgba(220,53,69,0.7)',
+        'rgba(255,193,7,0.7)'
+    ];
+
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Quality (×20)', 'Avg Success', 'Bed Capacity', 'Insurance Partners', 'Treatments'],
+            datasets: hospitals.map((h, i) => ({
+                label: h.name,
+                data: [
+                    (h.qualityRating / 5) * 100,
+                    // success rate from first treatment if available
+                    h.hospitalTreatments?.[0]?.successRate || 0,
+                    Math.min((h.bedCount || 0) / 20, 100),
+                    Math.min((h.insuranceProviders?.length || 0) * 20, 100),
+                    Math.min((h.hospitalTreatments?.length || 0) * 15, 100)
+                ],
+                backgroundColor: colors[i].replace('0.7', '0.15'),
+                borderColor: colors[i],
+                borderWidth: 2,
+                pointBackgroundColor: colors[i],
+                pointRadius: 4
+            }))
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                r: {
+                    min: 0, max: 100,
+                    ticks: { stepSize: 25, font: { size: 11 } },
+                    pointLabels: { font: { size: 12 } },
+                    grid: { color: 'rgba(0,0,0,.08)' }
+                }
+            },
+            plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } }
+        }
+    });
+}
+/*]]>*/
+</script>
+</body>
+</html>

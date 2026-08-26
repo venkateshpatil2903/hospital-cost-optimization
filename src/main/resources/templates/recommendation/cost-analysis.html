@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cost Analysis')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: sidebar}"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-currency-rupee text-success me-2"></i>Cost Analysis
+        </h5>
+    </div>
+
+    <!-- Filter form -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form th:action="@{/recommendation/cost-analysis}" method="get"
+                  class="row g-3 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold small">Treatment</label>
+                    <select name="treatment" class="form-select" required>
+                        <option value="">— Select a treatment —</option>
+                        <option th:each="t : ${treatments}"
+                                th:value="${t}" th:text="${t}"
+                                th:selected="${t == selectedTreatment}">Treatment</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold small">City (optional)</label>
+                    <select name="city" class="form-select">
+                        <option value="">All cities</option>
+                        <option th:each="c : ${cities}"
+                                th:value="${c}" th:text="${c}"
+                                th:selected="${c == selectedCity}">City</option>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-bar-chart me-1"></i>Analyze
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results panel -->
+    <div th:if="${selectedTreatment != null and !selectedTreatment.isEmpty()}">
+        <!-- Loading state (chart populated via fetch) -->
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white border-0 fw-semibold pt-3">
+                        Cost Range for
+                        <span class="text-primary" th:text="${selectedTreatment}">Treatment</span>
+                        <span th:if="${selectedCity != null and !selectedCity.isEmpty()}"
+                              class="text-muted fw-normal" th:text="' in ' + ${selectedCity}"></span>
+                    </div>
+                    <div class="card-body">
+                        <div style="position:relative;height:320px;">
+                            <canvas id="costChart"></canvas>
+                        </div>
+                        <div class="text-center mt-2">
+                            <small class="text-muted">
+                                <span class="badge bg-success me-1">●</span> ≥90% success
+                                <span class="badge bg-primary ms-2 me-1">●</span> ≥80% success
+                                <span class="badge bg-warning ms-2 me-1">●</span> &lt;80% success
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-header bg-white border-0 fw-semibold pt-3">
+                        <i class="bi bi-info-circle text-primary me-2"></i>Summary
+                    </div>
+                    <div class="card-body" id="summaryPanel">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                            <div class="small text-muted mt-2">Loading cost data…</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick search from this page -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="small fw-semibold mb-2">
+                            <i class="bi bi-arrow-right-circle text-primary me-1"></i>
+                            Ready to find the best hospital?
+                        </div>
+                        <a th:href="@{/patient/form}" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-search me-1"></i>Get Recommendation
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Empty state -->
+    <div th:unless="${selectedTreatment != null and !selectedTreatment.isEmpty()}"
+         class="text-center py-5 text-muted">
+        <i class="bi bi-currency-rupee fs-1 d-block mb-3 opacity-25"></i>
+        <p>Select a treatment above to view cost comparison across hospitals.</p>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:inline="javascript">
+/*<![CDATA[*/
+const treatment = /*[[${selectedTreatment}]]*/ null;
+const city      = /*[[${selectedCity}]]*/ null;
+
+if (treatment) {
+    let url = '/api/v1/cost-analysis?treatment=' + encodeURIComponent(treatment);
+    if (city && city.length > 0) url += '&city=' + encodeURIComponent(city);
+
+    fetch(url)
+        .then(r => r.json())
+        .then(data => {
+            if (!data || data.length === 0) {
+                document.getElementById('summaryPanel').innerHTML =
+                    '<p class="text-muted small text-center py-2">No data found.</p>';
+                return;
+            }
+
+            // Render horizontal bar chart
+            const ctx = document.getElementById('costChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.map(d => d.hospitalName),
+                    datasets: [{
+                        label: 'Treatment Cost (₹)',
+                        data: data.map(d => d.cost),
+                        backgroundColor: data.map(d =>
+                            d.successRate >= 90 ? 'rgba(25,135,84,0.8)' :
+                            d.successRate >= 80 ? 'rgba(13,110,253,0.8)' : 'rgba(255,193,7,0.8)'),
+                        borderRadius: 5,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => '₹' + ctx.parsed.x.toLocaleString('en-IN') +
+                                    ' | Success: ' + (data[ctx.dataIndex]?.successRate || 0) + '%'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Cost (₹)' },
+                             ticks: { callback: v => '₹' + (v/1000).toFixed(0) + 'k' },
+                             grid: { color: 'rgba(0,0,0,.05)' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Summary stats
+            const costs = data.map(d => d.cost);
+            const minC  = Math.min(...costs);
+            const maxC  = Math.max(...costs);
+            const avgC  = costs.reduce((a,b)=>a+b,0)/costs.length;
+            const best  = data.find(d => d.cost === minC);
+            const fmt   = v => '₹' + Math.round(v).toLocaleString('en-IN');
+
+            document.getElementById('summaryPanel').innerHTML = `
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="small text-muted">Min Cost</div>
+                        <div class="fw-bold text-success">${fmt(minC)}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">Max Cost</div>
+                        <div class="fw-bold text-danger">${fmt(maxC)}</div>
+                    </div>
+                    <div class="col-12 mt-1">
+                        <div class="small text-muted">Average</div>
+                        <div class="fw-bold text-primary">${fmt(avgC)}</div>
+                    </div>
+                    <div class="col-12 mt-1">
+                        <hr class="my-1">
+                        <div class="small text-muted">Best Value</div>
+                        <div class="fw-bold small">${best?.hospitalName || '—'}</div>
+                        <div class="text-muted" style="font-size:.75rem">${best?.city || ''}</div>
+                    </div>
+                    <div class="col-12 mt-1">
+                        <div class="small text-muted">Hospitals compared</div>
+                        <div class="fw-bold text-info">${data.length}</div>
+                    </div>
+                </div>`;
+        })
+        .catch(() => {
+            document.getElementById('summaryPanel').innerHTML =
+                '<p class="text-danger small text-center py-2">Failed to load data.</p>';
+        });
+}
+/*]]>*/
+</script>
+</body>
+</html>

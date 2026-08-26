@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Find Best Hospitals')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar}"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div>
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-clipboard2-pulse text-primary me-2"></i>New Hospital Search
+            </h5>
+            <small class="text-muted">Enter patient details to get AI-powered hospital recommendations</small>
+        </div>
+    </div>
+
+    <div class="row justify-content-center mt-2">
+        <div class="col-lg-8">
+
+            <!-- How it works banner -->
+            <div class="alert alert-info border-0 mb-4 py-2 px-3" style="background:#e8f4fd;">
+                <div class="row align-items-center g-2 text-center">
+                    <div class="col-3">
+                        <i class="bi bi-clipboard2-check text-primary fs-5 d-block"></i>
+                        <small class="text-muted">Fill details</small>
+                    </div>
+                    <div class="col-1 text-muted">→</div>
+                    <div class="col-3">
+                        <i class="bi bi-cpu text-primary fs-5 d-block"></i>
+                        <small class="text-muted">AI scores hospitals</small>
+                    </div>
+                    <div class="col-1 text-muted">→</div>
+                    <div class="col-3">
+                        <i class="bi bi-award text-primary fs-5 d-block"></i>
+                        <small class="text-muted">Top 5 ranked</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <!-- Error flash -->
+                    <div th:if="${errorMsg}"
+                         class="alert alert-danger d-flex gap-2 py-2 small mb-3">
+                        <i class="bi bi-exclamation-circle-fill flex-shrink-0 mt-1"></i>
+                        <span th:text="${errorMsg}"></span>
+                    </div>
+
+                    <form th:action="@{/patient/recommend}"
+                          th:object="${request}"
+                          method="post"
+                          novalidate
+                          id="patientForm">
+
+                        <!-- ── Section 1: Personal Info ─────────── -->
+                        <h6 class="fw-bold text-muted text-uppercase small letter-spacing mb-3">
+                            <i class="bi bi-person-circle me-1"></i>Patient Information
+                        </h6>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                                <input type="text"
+                                       class="form-control"
+                                       th:field="*{fullName}"
+                                       th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'"
+                                       placeholder="e.g. Ravi Kumar"
+                                       autocomplete="name"
+                                       required/>
+                                <div class="invalid-feedback" th:errors="*{fullName}">Name required</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">Age <span class="text-danger">*</span></label>
+                                <input type="number"
+                                       class="form-control"
+                                       th:field="*{age}"
+                                       th:classappend="${#fields.hasErrors('age')} ? 'is-invalid'"
+                                       min="1" max="120"
+                                       placeholder="35"
+                                       required/>
+                                <div class="invalid-feedback" th:errors="*{age}">Valid age required</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small">City <span class="text-danger">*</span></label>
+                                <input type="text"
+                                       class="form-control"
+                                       th:field="*{city}"
+                                       th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'"
+                                       placeholder="Mumbai"
+                                       list="cityList"
+                                       required/>
+                                <datalist id="cityList">
+                                    <option th:each="c : ${cities}" th:value="${c}"></option>
+                                </datalist>
+                                <div class="invalid-feedback" th:errors="*{city}">City required</div>
+                            </div>
+                        </div>
+
+                        <hr class="my-3"/>
+
+                        <!-- ── Section 2: Treatment ────────────── -->
+                        <h6 class="fw-bold text-muted text-uppercase small mb-3">
+                            <i class="bi bi-activity me-1"></i>Treatment Details
+                        </h6>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold small">Treatment Type <span class="text-danger">*</span></label>
+                                <input type="text"
+                                       class="form-control"
+                                       th:field="*{treatmentType}"
+                                       th:classappend="${#fields.hasErrors('treatmentType')} ? 'is-invalid'"
+                                       placeholder="e.g. Cardiac Bypass Surgery"
+                                       list="treatmentList"
+                                       required/>
+                                <datalist id="treatmentList">
+                                    <option th:each="t : ${treatments}" th:value="${t}"></option>
+                                </datalist>
+                                <div class="invalid-feedback" th:errors="*{treatmentType}">Treatment required</div>
+                                <div class="form-text">Type or select from the suggestions above.</div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small">
+                                    Budget (₹) <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number"
+                                           class="form-control"
+                                           th:field="*{budget}"
+                                           th:classappend="${#fields.hasErrors('budget')} ? 'is-invalid'"
+                                           min="1000"
+                                           step="1000"
+                                           placeholder="200000"
+                                           id="budgetInput"
+                                           required/>
+                                </div>
+                                <div class="form-text" id="budgetDisplay">Your maximum budget</div>
+                                <div class="invalid-feedback" th:errors="*{budget}">Budget required</div>
+                            </div>
+                        </div>
+
+                        <hr class="my-3"/>
+
+                        <!-- ── Section 3: Insurance ────────────── -->
+                        <h6 class="fw-bold text-muted text-uppercase small mb-3">
+                            <i class="bi bi-shield-check me-1"></i>Insurance (Optional)
+                        </h6>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small">Insurance Provider</label>
+                                <select class="form-select" th:field="*{insuranceProvider}">
+                                    <option value="">— No insurance / Self-pay —</option>
+                                    <option th:each="ins : ${insuranceProviders}"
+                                            th:value="${ins}"
+                                            th:text="${ins}">Star Health</option>
+                                </select>
+                                <div class="form-text">
+                                    Select your provider to see coverage details in results.
+                                </div>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div class="p-3 bg-light rounded w-100">
+                                    <small class="text-muted">
+                                        <i class="bi bi-info-circle text-primary me-1"></i>
+                                        Insurance affects the <strong>10% Insurance Score</strong> in the
+                                        recommendation formula. Hospitals with your provider and high coverage
+                                        score higher.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ── Submit ─────────────────────────── -->
+                        <div class="d-flex gap-2 pt-2">
+                            <button type="submit"
+                                    class="btn btn-primary px-4 py-2 fw-semibold"
+                                    id="submitBtn">
+                                <i class="bi bi-search me-1"></i>Find Best Hospitals
+                            </button>
+                            <a th:href="@{/dashboard}" class="btn btn-outline-secondary px-4 py-2">
+                                Cancel
+                            </a>
+                        </div>
+
+                        <!-- Scoring formula reminder -->
+                        <div class="mt-3 p-3 border rounded bg-light">
+                            <small class="text-muted">
+                                <strong>Scoring formula:</strong>
+                                <span class="badge bg-success ms-1">40% Success Rate</span>
+                                <span class="badge bg-info ms-1">30% Cost Efficiency</span>
+                                <span class="badge bg-primary ms-1">20% Quality Rating</span>
+                                <span class="badge bg-secondary ms-1">10% Insurance</span>
+                            </small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+// Format budget as INR while typing
+const budgetInput   = document.getElementById('budgetInput');
+const budgetDisplay = document.getElementById('budgetDisplay');
+
+budgetInput.addEventListener('input', function () {
+    const val = parseInt(this.value);
+    if (!isNaN(val) && val > 0) {
+        budgetDisplay.textContent = '₹' + val.toLocaleString('en-IN') + ' maximum';
+        budgetDisplay.className = 'form-text text-success fw-semibold';
+    } else {
+        budgetDisplay.textContent = 'Your maximum budget';
+        budgetDisplay.className = 'form-text text-muted';
+    }
+});
+
+// Show loading state on submit
+document.getElementById('patientForm').addEventListener('submit', function () {
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Analyzing hospitals…';
+    btn.disabled = true;
+});
+</script>
+</body>
+</html>

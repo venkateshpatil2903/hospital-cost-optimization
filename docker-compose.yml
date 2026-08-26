@@ -1,0 +1,78 @@
+# ============================================================
+# docker-compose.yml
+# Starts: MySQL 8 + Spring Boot App
+# Usage: docker-compose up -d
+# ============================================================
+
+version: '3.9'
+
+services:
+
+  # ── MySQL Database ─────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: hospital-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE:      hospital_optimizer
+      MYSQL_USER:          ${MYSQL_USER:-hospitaluser}
+      MYSQL_PASSWORD:      ${MYSQL_PASSWORD:-hospitalpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/main/resources/data.sql:/docker-entrypoint-initdb.d/data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost",
+             "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - hospital-net
+
+  # ── Spring Boot Application ────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hospital-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:mysql://db:3306/hospital_optimizer?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-hospitaluser}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-hospitalpass}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_PROFILES_ACTIVE:     docker
+      APP_MAIL_ENABLED:           ${MAIL_ENABLED:-false}
+      SPRING_MAIL_HOST:           ${MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT:           ${MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME:       ${MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD:       ${MAIL_PASSWORD:-}
+    ports:
+      - "8080:8080"
+    volumes:
+      - app_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - hospital-net
+
+volumes:
+  mysql_data:
+    driver: local
+  app_logs:
+    driver: local
+
+networks:
+  hospital-net:
+    driver: bridge
